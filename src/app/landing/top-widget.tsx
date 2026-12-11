@@ -30,6 +30,7 @@ const variants: Variants = {
 export const menuItems = [
   { text: "Projects", link: "/#projects", isIcon: false },
   { text: "Skills", link: "/#skills", isIcon: false },
+  { text: "Work log", link: "/worktime", isIcon: false },
 ];
 
 export default function TopWidget() {

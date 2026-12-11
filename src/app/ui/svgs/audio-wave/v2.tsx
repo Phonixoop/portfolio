@@ -44,7 +44,17 @@ export const AudioWave2 = forwardRef<
   const maskedRectWidth = useSpring(rawMaskedRectWidth, springConfig);
 
   return (
-    <>
+    <motion.svg
+      viewBox="0 0 915 442"
+      className={className}
+      fill={"none"}
+      style={{
+        skewX,
+        skewY,
+      }}
+    >
+      {/* See the note in ./index.tsx: Figma's background-blur foreignObject is
+          an SVG element, so it belongs inside this svg. */}
       <foreignObject width="811.459" height="406.699" x="-51.653" y="60.511">
         <div
           style={{
@@ -57,16 +67,6 @@ export const AudioWave2 = forwardRef<
           }}
         ></div>
       </foreignObject>
-
-      <motion.svg
-        viewBox="0 0 915 442"
-        className={className}
-        fill={"none"}
-        style={{
-          skewX,
-          skewY,
-        }}
-      >
         <g id="Audio Wave" clipPath="url(#clip0_454_715)">
           <g id="Bubble Group">
             <g id="Bubble 4" filter="url(#filter0_f_454_715)">
@@ -1587,6 +1587,5 @@ export const AudioWave2 = forwardRef<
           </clipPath>
         </defs>
       </motion.svg>
-    </>
   );
 });

@@ -22,8 +22,19 @@ export const AudioWave = forwardRef<
   const skewY = useTransform(scrollYProgress, [0, 1], [0, 15]);
 
   return (
-    <>
-      {" "}
+    <motion.svg
+      className={className}
+      fill={"none"}
+      viewBox="0 0 607 366"
+      style={{
+        skewX,
+        skewY,
+      }}
+    >
+      {/* Figma exports its background blur as a <foreignObject>. That is an SVG
+          element and its x/y/width/height below are in this viewBox's units, so
+          it has to sit inside the svg. Rendered as a sibling of the svg React
+          treats it as an unknown HTML tag and warns about the casing. */}
       <foreignObject width="466.955" height="269.029" x="10.256" y="91.988">
         <div
           style={{
@@ -34,15 +45,6 @@ export const AudioWave = forwardRef<
           }}
         ></div>
       </foreignObject>
-      <motion.svg
-        className={className}
-        fill={"none"}
-        viewBox="0 0 607 366"
-        style={{
-          skewX,
-          skewY,
-        }}
-      >
         <g id="Group 4">
           <g id="Bubble Group">
             <g
@@ -1099,6 +1101,5 @@ export const AudioWave = forwardRef<
           </filter>
         </defs>
       </motion.svg>
-    </>
   );
 });

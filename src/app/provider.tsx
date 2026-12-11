@@ -5,7 +5,12 @@ import { TRPCReactProvider } from "~/trpc/react";
 export default function Provider({ children }: { children: any }) {
   return (
     <TRPCReactProvider>
-      <ThemeProvider defaultTheme="system" enableSystem>
+      {/* `data-theme` is the selector globals.css switches tokens on. */}
+      <ThemeProvider
+        attribute="data-theme"
+        defaultTheme="dark"
+        enableSystem
+      >
         {children}
       </ThemeProvider>
     </TRPCReactProvider>
