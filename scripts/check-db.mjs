@@ -66,7 +66,13 @@ function redact(url) {
 async function main() {
   loadEnv();
 
-  const url = process.env.DATABASE_URL;
+  // While `DATABASE_URL` still points at the local file, a Supabase URL can be
+  // parked in `SUPABASE_DATABASE_URL` and checked before switching over:
+  //   DATABASE_URL=<supabase url> node scripts/check-db.mjs
+  const requested = process.argv.includes("--supabase")
+    ? process.env.SUPABASE_DATABASE_URL
+    : undefined;
+  const url = requested ?? process.env.DATABASE_URL;
   const provider = schemaProvider();
   let failed = false;
 
@@ -74,6 +80,14 @@ async function main() {
 
   if (!url) {
     line(FAIL, "DATABASE_URL is not set. Add it to .env (see .env.example).");
+    process.exit(1);
+  }
+  if (/PASSWORD@|REGION\.pooler/.test(url)) {
+    line(
+      FAIL,
+      "DATABASE_URL still contains the PASSWORD/REGION placeholders. " +
+        "Copy the real connection string from the Supabase dashboard.",
+    );
     process.exit(1);
   }
 
