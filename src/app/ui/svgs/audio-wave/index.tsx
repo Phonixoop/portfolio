@@ -1103,3 +1103,5 @@ export const AudioWave = forwardRef<
       </motion.svg>
   );
 });
+
+AudioWave.displayName = "AudioWave";

@@ -75,6 +75,9 @@ export function DeleteButton({
   // The pill springs to the width of the step on show, measured from it.
   const faceRef = useRef<HTMLElement | null>(null);
   const [width, setWidth] = useState<number>();
+  // Re-measure after every render on purpose: the step controls the width.
+  // The updater bails out when the value is unchanged, so this cannot loop.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     const next = faceRef.current?.offsetWidth;
     if (next) setWidth((current) => (current === next ? current : next));
@@ -103,13 +106,16 @@ export function DeleteButton({
   const go = (next: Phase) => {
     // Only carry focus along when it is already in the pill, so a click from
     // code never pulls focus across the page.
-    moveFocus.current = Boolean(pillRef.current?.contains(document.activeElement));
+    moveFocus.current = Boolean(
+      pillRef.current?.contains(document.activeElement),
+    );
     setPhase(next);
   };
 
   const confirm = async () => {
     // Keep focus in the pill while the spinner and check show.
-    if (pillRef.current?.contains(document.activeElement)) pillRef.current.focus();
+    if (pillRef.current?.contains(document.activeElement))
+      pillRef.current.focus();
     setPhase("deleting");
     const started = Date.now();
     try {
@@ -126,7 +132,12 @@ export function DeleteButton({
   const face = {
     initial: { opacity: 0, scale: reduce ? 1 : 0.8, filter: blur },
     animate: { opacity: 1, scale: 1, filter: "blur(0px)" },
-    exit: { opacity: 0, scale: reduce ? 1 : 0.8, filter: blur, transition: EXIT },
+    exit: {
+      opacity: 0,
+      scale: reduce ? 1 : 0.8,
+      filter: blur,
+      transition: EXIT,
+    },
     transition: { ...SPRING_SWAP, opacity: FADE_IN },
   };
   const side = (offset: number) => ({
@@ -189,7 +200,7 @@ export function DeleteButton({
             whileTap={reduce ? undefined : { scale: 0.9 }}
             className={cn(
               "text-m-text-muted-sub inline-flex size-11 shrink-0 items-center justify-center rounded-full transition-colors",
-              "hover:text-red-400 focus-visible:ring-m-foreground/40 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset",
+              "focus-visible:ring-m-foreground/40 hover:text-red-400 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset",
             )}
             {...face}
           >
@@ -256,7 +267,7 @@ export function DeleteButton({
             key="deleted"
             ref={setFace}
             role="status"
-            className="text-m-text-muted-sub inline-flex h-11 shrink-0 items-center gap-1.5 pe-4 ps-3.5 whitespace-nowrap"
+            className="text-m-text-muted-sub inline-flex h-11 shrink-0 items-center gap-1.5 ps-3.5 pe-4 whitespace-nowrap"
             {...face}
           >
             <svg

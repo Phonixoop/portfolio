@@ -1589,3 +1589,5 @@ export const AudioWave2 = forwardRef<
       </motion.svg>
   );
 });
+
+AudioWave2.displayName = "AudioWave2";

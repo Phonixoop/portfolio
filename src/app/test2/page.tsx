@@ -1,11 +1,5 @@
 "use client";
-import {
-  motion,
-  useTransform,
-  useScroll,
-  MotionValue,
-  animate,
-} from "motion/react";
+import { motion, useTransform, useScroll } from "motion/react";
 import { useEffect, useRef } from "react";
 import ProjectsSection from "~/app/(sections)/2";
 import HeroSection from "~/app/(sections)/hero";
@@ -61,37 +55,30 @@ const HorizontalScrollCarousel = ({
     target: targetRef,
   });
 
-  // Default transforms
-  let x: MotionValue<string> | undefined;
-  let y: MotionValue<string> | undefined;
+  // Each direction gets its own transform so the hook order stays stable.
+  const xLtr = useTransform(
+    scrollYProgress,
+    [0, 0.55, 1],
+    ["-5dwv", "-100dvw", "-100dvw"],
+  );
+  const xRtl = useTransform(
+    scrollYProgress,
+    [0, 0.55, 1],
+    ["-195dvw", "-100vw", "-100dvw"],
+  );
+  const yTtb = useTransform(
+    scrollYProgress,
+    [0, 0.65, 1],
+    ["0%", "-95dvh", "-95dvh"],
+  );
+  const yBtt = useTransform(
+    scrollYProgress,
+    [0, 0.65, 1],
+    ["0%", "95dvh", "95dvh"],
+  );
 
-  switch (direction) {
-    case "ltr":
-      x = useTransform(
-        scrollYProgress,
-        [0, 0.55, 1],
-        ["-5dwv", "-100dvw", "-100dvw"],
-      );
-      break;
-    case "rtl":
-      1;
-      x = useTransform(
-        scrollYProgress,
-        [0, 0.55, 1],
-        ["-195dvw", "-100vw", "-100dvw"],
-      );
-      break;
-    case "ttb":
-      y = useTransform(
-        scrollYProgress,
-        [0, 0.65, 1],
-        ["0%", "-95dvh", "-95dvh"],
-      );
-      break;
-    case "btt":
-      y = useTransform(scrollYProgress, [0, 0.65, 1], ["0%", "95dvh", "95dvh"]);
-      break;
-  }
+  const x = direction === "ltr" ? xLtr : direction === "rtl" ? xRtl : undefined;
+  const y = direction === "ttb" ? yTtb : direction === "btt" ? yBtt : undefined;
   const jumpToEnd = () => {
     if (targetRef.current) {
       const endScroll = targetRef.current.scrollHeight - window.innerHeight;

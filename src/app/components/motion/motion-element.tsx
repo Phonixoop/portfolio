@@ -70,49 +70,49 @@ const buildVariants = ({
 };
 
 // MotionEl component
-export const MotionEl = forwardRef(
-  <T extends ElementType = "div">(
-    {
-      as,
-      fade,
-      blur,
-      slideFrom,
-      duration = 0.5,
-      distance = 5,
-      trigger = "always",
-      ...props
-    }: MotionElProps<T>,
-    ref: ForwardedRef<any>,
-  ): ReactElement => {
-    const MotionComponent = motion(as || "div");
-    const variants = buildVariants({
-      fade,
-      blur,
-      slideFrom,
-      duration,
-      distance,
-    });
+export const MotionEl = forwardRef(function MotionEl<
+  T extends ElementType = "div",
+>(
+  {
+    as,
+    fade,
+    blur,
+    slideFrom,
+    duration = 0.5,
+    distance = 5,
+    trigger = "always",
+    ...props
+  }: MotionElProps<T>,
+  ref: ForwardedRef<any>,
+): ReactElement {
+  const MotionComponent = motion(as || "div");
+  const variants = buildVariants({
+    fade,
+    blur,
+    slideFrom,
+    duration,
+    distance,
+  });
 
-    // Default animation control props
-    let motionProps: MotionProps = {
-      variants,
-    };
+  // Default animation control props
+  let motionProps: MotionProps = {
+    variants,
+  };
 
-    if (trigger === "always") {
-      motionProps.initial = "hidden";
-      motionProps.animate = "visible";
-    } else if (trigger === "onView") {
-      motionProps.initial = "hidden";
-      motionProps.whileInView = "visible";
-      motionProps.viewport = { once: false, amount: 0.3 };
-    } else if (trigger === "onViewOnce") {
-      motionProps.initial = "hidden";
-      motionProps.whileInView = "visible";
-      motionProps.viewport = { once: true, amount: 0.3 };
-    }
+  if (trigger === "always") {
+    motionProps.initial = "hidden";
+    motionProps.animate = "visible";
+  } else if (trigger === "onView") {
+    motionProps.initial = "hidden";
+    motionProps.whileInView = "visible";
+    motionProps.viewport = { once: false, amount: 0.3 };
+  } else if (trigger === "onViewOnce") {
+    motionProps.initial = "hidden";
+    motionProps.whileInView = "visible";
+    motionProps.viewport = { once: true, amount: 0.3 };
+  }
 
-    return <MotionComponent ref={ref} {...motionProps} {...props} />;
-  },
-) as <T extends ElementType = "div">(
+  return <MotionComponent ref={ref} {...motionProps} {...props} />;
+}) as <T extends ElementType = "div">(
   props: MotionElProps<T> & { ref?: ForwardedRef<any> },
 ) => ReactElement;

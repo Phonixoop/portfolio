@@ -181,12 +181,11 @@ export default async function Home() {
                   <StaggerContainer className="flex w-full flex-col justify-between gap-3 lg:flex-row lg:flex-wrap">
                     {skills.map((skill, i) => {
                       return (
-                        <MagneticGsap>
+                        <MagneticGsap key={i}>
                           <MotionEl
                             as={Link}
                             href={skill.link ?? "#"}
                             target="blank"
-                            key={i}
                             fade="in"
                             slideFrom="left"
                             blur

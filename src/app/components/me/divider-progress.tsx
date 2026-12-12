@@ -86,7 +86,7 @@ export default function DividerProgress({
     }
 
     return () => resizeObserver.disconnect();
-  }, []);
+  }, [trigger]);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -165,101 +165,20 @@ export default function DividerProgress({
         )}
         layout
       >
-        {items.map((item, k) => {
-          const xPos = useTransform(
-            [progress, trigger],
-            ([val, _t]: number[]) => {
-              const width = widthRef.current;
-
-              if (width === 0) return padding + k * gap;
-
-              const moveStep = length - k;
-              const startMove = moveStep - 1;
-              const endMove = moveStep;
-
-              const leftPos = padding + k * gap;
-              const rightPos = width - padding - (length - k - 1) * gap;
-
-              const safeVal = val ?? 0;
-              if (safeVal <= startMove) return leftPos;
-              if (safeVal >= endMove) return rightPos;
-
-              const frac = (safeVal - startMove) / (endMove - startMove);
-              return leftPos + frac * (rightPos - leftPos);
-            },
-          );
-
-          const background = useMotionTemplate`
-            linear-gradient(
-               ${xPos}deg,
-                var(--color-m-primary) 0%,
-              rgba(226, 201, 173, 0.5) ${!hovered ? xPos : 900}%
-            )
-          `;
-
-          return (
-            // circle
-            <motion.li
-              layout
-              key={k}
-              // variants={defaultAnimation}
-
-              className={cn(
-                "flex flex-wrap items-center justify-center text-xs",
-
-                // "absolute top-1/2 left-0 size-6 -translate-1/2 rounded-full",
-                hovered
-                  ? "bg-m-text relative min-w-40 rounded-full p-2 text-white"
-                  : "text-m-text-sub bg-m-text absolute top-1/2 left-0 size-6 -translate-1/2 rounded-full",
-
-                hovered && item?.isIcon && "size-11 min-w-12",
-              )}
-              style={{
-                ...(!hovered && { x: xPos }),
-                position: hovered ? "relative" : "absolute",
-                zIndex: length - k,
-                // background: `linear-gradient(45deg, rgb(255,255,255,1) ${100 - colorPercentageABS}%, rgba(226, 201, 173, 0.5) ${colorPercentageABS}%)`,
-                transformOrigin: "center",
-                background: background,
-              }}
-            >
-              {/* {Array.from({ length: length - k }).map((_, i) => (
-              <span
-                key={i}
-                className="bg-m-background border-m-background z-10 h-1 w-1 rounded-full border"
-              />
-            ))} */}
-              {/* Background layer with motion opacity */}
-              {/* <motion.span
-                className={cn(
-                  "bg-m-text absolute inset-[0px] z-0 rounded-full opacity-100",
-                  hovered ? "rounded-xl" : "rounded-full",
-                )}
-
-                // style={{ opacity }}
-              /> */}
-              {hovered && (
-                <Link
-                  href={hovered ? item.link : "#"}
-                  className={cn(
-                    hovered ? "flex" : "hidden",
-                    "h-full w-full items-center justify-center text-xl",
-                  )}
-                >
-                  {item.text}
-                  {/* <Fade
-                    fade="in"
-                    to="ToLeft"
-                    options={{
-                      duration: 0.2,
-                    }}
-                  >
-                  </Fade> */}
-                </Link>
-              )}
-            </motion.li>
-          );
-        })}
+        {items.map((item, k) => (
+          <DividerItem
+            key={k}
+            item={item}
+            index={k}
+            progress={progress}
+            trigger={trigger}
+            length={length}
+            padding={padding}
+            gap={gap}
+            hovered={hovered}
+            widthRef={widthRef}
+          />
+        ))}
 
         <motion.div
           initial={{
@@ -302,5 +221,119 @@ export default function DividerProgress({
         </motion.div>
       </motion.ul>
     </>
+  );
+}
+
+type DividerItemProps = {
+  item: Item;
+  index: number;
+  progress: MotionValue<number>;
+  trigger: MotionValue<number>;
+  length: number;
+  padding: number;
+  gap: number;
+  hovered: boolean;
+  widthRef: { current: number };
+};
+
+function DividerItem({
+  item,
+  index: k,
+  progress,
+  trigger,
+  length,
+  padding,
+  gap,
+  hovered,
+  widthRef,
+}: DividerItemProps) {
+  const xPos = useTransform([progress, trigger], ([val, _t]: number[]) => {
+    const width = widthRef.current;
+
+    if (width === 0) return padding + k * gap;
+
+    const moveStep = length - k;
+    const startMove = moveStep - 1;
+    const endMove = moveStep;
+
+    const leftPos = padding + k * gap;
+    const rightPos = width - padding - (length - k - 1) * gap;
+
+    const safeVal = val ?? 0;
+    if (safeVal <= startMove) return leftPos;
+    if (safeVal >= endMove) return rightPos;
+
+    const frac = (safeVal - startMove) / (endMove - startMove);
+    return leftPos + frac * (rightPos - leftPos);
+  });
+
+  const background = useMotionTemplate`
+    linear-gradient(
+       ${xPos}deg,
+        var(--color-m-primary) 0%,
+      rgba(226, 201, 173, 0.5) ${!hovered ? xPos : 900}%
+    )
+  `;
+
+  return (
+    // circle
+    <motion.li
+      layout
+      // variants={defaultAnimation}
+
+      className={cn(
+        "flex flex-wrap items-center justify-center text-xs",
+
+        // "absolute top-1/2 left-0 size-6 -translate-1/2 rounded-full",
+        hovered
+          ? "bg-m-text relative min-w-40 rounded-full p-2 text-white"
+          : "text-m-text-sub bg-m-text absolute top-1/2 left-0 size-6 -translate-1/2 rounded-full",
+
+        hovered && item?.isIcon && "size-11 min-w-12",
+      )}
+      style={{
+        ...(!hovered && { x: xPos }),
+        position: hovered ? "relative" : "absolute",
+        zIndex: length - k,
+        // background: `linear-gradient(45deg, rgb(255,255,255,1) ${100 - colorPercentageABS}%, rgba(226, 201, 173, 0.5) ${colorPercentageABS}%)`,
+        transformOrigin: "center",
+        background: background,
+      }}
+    >
+      {/* {Array.from({ length: length - k }).map((_, i) => (
+              <span
+                key={i}
+                className="bg-m-background border-m-background z-10 h-1 w-1 rounded-full border"
+              />
+            ))} */}
+      {/* Background layer with motion opacity */}
+      {/* <motion.span
+                className={cn(
+                  "bg-m-text absolute inset-[0px] z-0 rounded-full opacity-100",
+                  hovered ? "rounded-xl" : "rounded-full",
+                )}
+
+                // style={{ opacity }}
+              /> */}
+      {hovered && (
+        <Link
+          href={hovered ? item.link : "#"}
+          className={cn(
+            hovered ? "flex" : "hidden",
+            "h-full w-full items-center justify-center text-xl",
+          )}
+        >
+          {item.text}
+          {/* <Fade
+                    fade="in"
+                    to="ToLeft"
+                    options={{
+                      duration: 0.2,
+                    }}
+                  >
+                  </Fade> */}
+        </Link>
+      )}
+    </motion.li>
   );
 }

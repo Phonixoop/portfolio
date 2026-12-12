@@ -116,6 +116,9 @@ export function HyperText2({
       clearTimeout(timer);
       if (raf.current) clearTimeout(raf.current);
     };
+    // `animate` is re-created each render; rerunning on its identity would
+    // restart the scramble forever. Only content and options should restart it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [children, by, shouldAnimate]);
 
   return (

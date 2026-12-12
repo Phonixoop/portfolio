@@ -1,13 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import {
-  motion,
-  useScroll,
-  useTransform,
-  MotionValue,
-  useMotionValueEvent,
-} from "motion/react";
+import { motion, useScroll, useTransform, MotionValue } from "motion/react";
 
 type EnterDir = "rtl" | "ltr" | "ttb" | "btt" | "flow";
 
@@ -66,50 +60,52 @@ export default function Page() {
       style={{ height: containerHeight }}
     >
       <div className="sticky top-0 h-screen overflow-hidden">
-        {SECTIONS.map((section, i) => {
-          let scale = useTransform(scrollYProgress, [0, 1], [1, 0]);
-
-          const pvI = Math.max(i - 1, 0);
-          const currentI = i;
-          const nextI = Math.min(i + 2, SECTIONS.length - 1);
-
-          const { inX: x1 } = sectionTransforms(section, scrollYProgress, i);
-
-          const { inX: x2 } = sectionTransforms(
-            section,
-            scrollYProgress,
-            i + 1,
-          );
-          const x3 = useTransform(
-            scrollYProgress,
-            [0, 1],
-            ["-100dvw", `${section.peekVW}dvw`],
-          );
-          return (
-            <motion.div
-              key={section.id}
-              className="absolute inset-0 will-change-transform"
-              style={{
-                x: x1,
-                scale: section.id === pvI ? scale : 1,
-                zIndex: i,
-              }}
-            >
-              <section.Component>
-                <div className="flex flex-col">
-                  <motion.span className="ju flex"> index : {i}</motion.span>
-                  <motion.span>{x1}</motion.span>
-                </div>
-              </section.Component>
-            </motion.div>
-          );
-        })}
+        {SECTIONS.map((section, i) => (
+          <SectionLayer
+            key={section.id}
+            section={section}
+            index={i}
+            scrollYProgress={scrollYProgress}
+          />
+        ))}
       </div>
     </div>
   );
 }
 
-function sectionTransforms(
+function SectionLayer({
+  section,
+  index,
+  scrollYProgress,
+}: {
+  section: SectionSpec;
+  index: number;
+  scrollYProgress: MotionValue<number>;
+}) {
+  const scale = useTransform(scrollYProgress, [0, 1], [1, 0]);
+  const { inX } = useSectionTransforms(section, scrollYProgress, index);
+  const isPrevious = section.id === Math.max(index - 1, 0);
+
+  return (
+    <motion.div
+      className="absolute inset-0 will-change-transform"
+      style={{
+        x: inX,
+        scale: isPrevious ? scale : 1,
+        zIndex: index,
+      }}
+    >
+      <section.Component>
+        <div className="flex flex-col">
+          <motion.span className="ju flex"> index : {index}</motion.span>
+          <motion.span>{inX}</motion.span>
+        </div>
+      </section.Component>
+    </motion.div>
+  );
+}
+
+function useSectionTransforms(
   section: SectionSpec,
   t: MotionValue<number>,
   index: number,
@@ -142,18 +138,18 @@ function sectionTransforms(
       break;
   }
 
-  const inX =
-    startX !== null
-      ? useTransform(
-          t,
-          [0, 1],
-          [`${leftOrRight * distance - peekVW}dvw`, "0dvw"],
-        )
-      : undefined;
-  const inY =
-    startY !== null ? useTransform(t, [0, 1], [startY, "0dvh"]) : undefined;
+  // Both transforms are created unconditionally so the hook order stays stable.
+  const x = useTransform(
+    t,
+    [0, 1],
+    [`${leftOrRight * distance - peekVW}dvw`, "0dvw"],
+  );
+  const y = useTransform(t, [0, 1], [startY ?? "0dvh", "0dvh"]);
 
-  return { inX, inY };
+  return {
+    inX: startX !== null ? x : undefined,
+    inY: startY !== null ? y : undefined,
+  };
 }
 
 // TODO : add svg fluid to page
