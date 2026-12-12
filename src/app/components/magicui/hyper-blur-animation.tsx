@@ -3,6 +3,7 @@
 import { cn } from "~/lib/utils";
 import { AnimatePresence, motion, type MotionProps } from "motion/react";
 import { useEffect, useRef, useState } from "react";
+import { getMotionComponent } from "~/lib/motion-component";
 
 type CharacterSet = string[] | readonly string[];
 
@@ -36,7 +37,7 @@ export function HyperBlurText({
   blurLead = 2,
   ...props
 }: HyperTextProps) {
-  const MotionComponent = motion.create(Component, {
+  const MotionComponent = getMotionComponent(Component, {
     forwardMotionProps: true,
   });
 

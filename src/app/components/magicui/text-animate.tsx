@@ -8,6 +8,7 @@ import {
   type Variants,
 } from "motion/react";
 import { type ElementType, memo } from "react";
+import { getMotionComponent } from "~/lib/motion-component";
 
 type AnimationType = "text" | "word" | "character" | "line";
 type AnimationVariant =
@@ -316,7 +317,7 @@ const TextAnimateBase = ({
   animation = "fadeIn",
   ...props
 }: TextAnimateProps) => {
-  const MotionComponent = motion.create(Component);
+  const MotionComponent = getMotionComponent(Component);
 
   let segments: string[] = [];
   switch (by) {

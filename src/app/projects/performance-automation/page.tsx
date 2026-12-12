@@ -8,7 +8,7 @@ import { Card, CardContent } from "~/app/components/shadcn/card";
 import { getReadingTime } from "~/helpers/calculate-reading-time";
 import { cn } from "~/lib/utils";
 import { blogPost } from "~/app/projects/performance-automation/post";
-import { unstable_ViewTransition as ViewTransition } from "react";
+import { ViewTransition } from "react";
 
 export default function FutureTechBlog() {
   const [showFullBlog, setShowFullBlog] = useState(false);

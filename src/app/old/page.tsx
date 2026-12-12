@@ -1,9 +1,9 @@
-import Image from "next/image";
+"use client";
+
 import Link from "next/link";
 import LogoSVG from "~/app/ui/svgs/logo";
-import BgImage from "./bg.png";
 import { ChevronRight } from "lucide-react";
-import { unstable_ViewTransition as ViewTransition } from "react";
+import { ViewTransition } from "react";
 import {
   IconBrandLinkedin,
   IconBrandLinkedinFilled,
@@ -87,7 +87,7 @@ const projects = [
     href: "#",
   },
 ];
-export default async function Home() {
+export default function Home() {
   return (
     <>
       <ViewTransition enter={"slide-down"} exit={"exit-up"}>

@@ -2,6 +2,10 @@
 
 import { motion, type Variants } from "motion/react";
 import { type ElementType } from "react";
+import { getMotionComponent } from "~/lib/motion-component";
+
+const wrapWithMotion = (component: ElementType) =>
+  getMotionComponent(component, { forwardMotionProps: true });
 
 interface AnimatedTextProps {
   text: string;
@@ -26,10 +30,9 @@ export default function AnimatedText({
   // Split text based on char prop
   const letters = char ? text.split(char) : Array.from(text);
 
-  // Wrap arbitrary element in motion
-  const MotionComponent = motion.create(Component, {
-    forwardMotionProps: true,
-  });
+  // Wrap arbitrary element in motion. Resolved through a module-level helper so
+  // the checkout is not treated as component construction during render.
+  const MotionText = wrapWithMotion(Component);
 
   const container: Variants = {
     hidden: { opacity: 0 },
@@ -60,7 +63,7 @@ export default function AnimatedText({
     },
   };
   return (
-    <MotionComponent className={`inline-block ${className ?? ""}`} {...props}>
+    <MotionText className={`inline-block ${className ?? ""}`} {...props}>
       {/* Screen reader full text */}
       <span className="sr-only">{text}</span>
 
@@ -80,6 +83,6 @@ export default function AnimatedText({
           </motion.span>
         ))}
       </motion.span>
-    </MotionComponent>
+    </MotionText>
   );
 }

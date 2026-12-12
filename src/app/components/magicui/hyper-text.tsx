@@ -8,6 +8,7 @@ import {
   type Variants,
 } from "motion/react";
 import { useEffect, useRef, useState, type ElementType } from "react";
+import { getMotionComponent } from "~/lib/motion-component";
 
 type CharacterSet = string[] | readonly string[];
 
@@ -47,7 +48,7 @@ export function HyperText({
   characterSet = DEFAULT_CHARACTER_SET,
   ...props
 }: HyperTextProps) {
-  const MotionComponent = motion.create(Component, {
+  const MotionComponent = getMotionComponent(Component, {
     forwardMotionProps: true,
   });
 
