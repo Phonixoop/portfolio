@@ -1,6 +1,13 @@
 "use client";
 
-import { ArrowLeft, Clock, LayoutGrid, List, LogIn } from "lucide-react";
+import {
+  ArrowLeft,
+  Clock,
+  Download,
+  LayoutGrid,
+  List,
+  LogIn,
+} from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import {
@@ -332,6 +339,17 @@ export default function WorkLog({
               ) : null}
               {entries.length > 0 ? (
                 <ViewToggle value={view} onChange={setView} />
+              ) : null}
+              {entries.length > 0 ? (
+                <a
+                  href="/worktime/export"
+                  download
+                  aria-label="Export to Excel"
+                  title="Export to Excel"
+                  className="border-m-foreground/10 bg-m-foreground/[0.03] text-m-text-muted-sub hover:text-m-foreground hover:bg-m-foreground/[0.08] inline-flex size-9 items-center justify-center rounded-full border transition-colors"
+                >
+                  <Download className="size-4" strokeWidth={1.5} aria-hidden />
+                </a>
               ) : null}
             </div>
           </div>
