@@ -97,7 +97,7 @@ export default function Page() {
             >
               <section.Component>
                 <div className="flex flex-col">
-                  <motion.span> index : {i}</motion.span>
+                  <motion.span className="ju flex"> index : {i}</motion.span>
                   <motion.span>{x1}</motion.span>
                 </div>
               </section.Component>
