@@ -8,7 +8,7 @@ function toDTO(row: {
   id: string;
   date: Date;
   startMin: number;
-  endMin: number;
+  endMin: number | null;
   brief: string;
 }): WorkEntryDTO {
   return {

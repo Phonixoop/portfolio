@@ -10,13 +10,7 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DeleteButton } from "~/app/components/beui/delete-button";
 import { Timeline, type TimelineEvent } from "~/app/components/beui/timeline";
 import { cn } from "~/lib/utils";
@@ -39,10 +33,12 @@ import {
   formatTimelineYear,
   formatWeekday,
   formatWeekdayShort,
-  isOvernight,
+  isOvernightShift,
   minutesToLabel,
   monthGroupKey,
+  shiftMinutes,
   todayKey,
+  totalShiftMinutes,
 } from "./time";
 import type { WorkEntryDTO } from "./types";
 
@@ -198,12 +194,19 @@ export default function WorkLog({
                 between two number runs resolves RTL and the times flip, so a
                 08:15→17:15 shift reads as 17:15→08:15. */}
             <bdi dir="ltr" className="tabular-nums">
-              {minutesToLabel(entry.startMin)} → {minutesToLabel(entry.endMin)}
+              {minutesToLabel(entry.startMin)}
+              {entry.endMin === null
+                ? " → …"
+                : ` → ${minutesToLabel(entry.endMin)}`}
             </bdi>
             <span aria-hidden>·</span>
-            <bdi dir="ltr" className="tabular-nums">
-              {durationLabel(durationMinutes(entry.startMin, entry.endMin))}
-            </bdi>
+            {entry.endMin === null ? (
+              <span>open</span>
+            ) : (
+              <bdi dir="ltr" className="tabular-nums">
+                {durationLabel(durationMinutes(entry.startMin, entry.endMin))}
+              </bdi>
+            )}
           </span>
         ),
       })),
@@ -260,8 +263,8 @@ export default function WorkLog({
             Work log
           </h1>
           <p className="text-m-text-muted-sub max-w-md text-sm leading-relaxed">
-            Entrance, exit, and a line about the day. Pick a date and it edits
-            whatever is already saved for it.
+            Entrance, exit, and a line about the day. Log the entrance in the
+            morning and leave the exit for later.
           </p>
         </motion.section>
 
@@ -535,20 +538,26 @@ function EntryList({
       key: string;
       label: string;
       totalMin: number;
+      openDays: number;
       entries: WorkEntryDTO[];
     }[] = [];
     for (const entry of entries) {
       const key = monthGroupKey(entry.date, calendar);
       const current = out[out.length - 1];
-      const shift = durationMinutes(entry.startMin, entry.endMin);
+      // An open day contributes no time to the total until its exit lands;
+      // it is counted separately so the header still accounts for it.
+      const shift = shiftMinutes(entry.startMin, entry.endMin) ?? 0;
+      const open = entry.endMin === null ? 1 : 0;
       if (current?.key === key) {
         current.entries.push(entry);
         current.totalMin += shift;
+        current.openDays += open;
       } else {
         out.push({
           key,
           label: formatMonthYear(entry.date, calendar),
           totalMin: shift,
+          openDays: open,
           entries: [entry],
         });
       }
@@ -584,6 +593,14 @@ function EntryList({
                   ·
                 </span>
                 {durationLabel(group.totalMin)}
+                {group.openDays > 0 ? (
+                  <>
+                    <span className="mx-1.5" aria-hidden>
+                      ·
+                    </span>
+                    {group.openDays} open
+                  </>
+                ) : null}
               </bdi>
             </p>
           </div>
@@ -631,23 +648,41 @@ function EntryList({
                         className="text-m-foreground inline-flex items-center text-sm tabular-nums"
                       >
                         {minutesToLabel(entry.startMin)}
-                        <span className="text-m-text-muted-sub mx-1.5" aria-hidden>
+                        <span
+                          className="text-m-text-muted-sub mx-1.5"
+                          aria-hidden
+                        >
                           →
                         </span>
-                        {minutesToLabel(entry.endMin)}
-                      </span>
-                      {/* m-text on the primary tint measures 11:1 dark /
-                          10:1 light; the primary-on-primary pairing only
-                          reaches 2.7:1 and fails AA. */}
-                      <span
-                        dir="ltr"
-                        className="bg-m-primary/15 text-m-text rounded-full px-2 py-0.5 text-[10px] tabular-nums"
-                      >
-                        {durationLabel(
-                          durationMinutes(entry.startMin, entry.endMin),
+                        {entry.endMin === null ? (
+                          <span className="text-m-text-muted-sub text-xs">
+                            no exit yet
+                          </span>
+                        ) : (
+                          minutesToLabel(entry.endMin)
                         )}
                       </span>
-                      {isOvernight(entry.startMin, entry.endMin) ? (
+                      {/* An open day has no duration to show yet, so the chip is
+                          swapped for an "open" marker rather than a misleading
+                          0m. */}
+                      {entry.endMin === null ? (
+                        <span
+                          dir="ltr"
+                          className="border-m-primary/40 text-m-primary rounded-full border px-2 py-0.5 text-[10px]"
+                        >
+                          open
+                        </span>
+                      ) : (
+                        <span
+                          dir="ltr"
+                          className="bg-m-primary/15 text-m-text rounded-full px-2 py-0.5 text-[10px] tabular-nums"
+                        >
+                          {durationLabel(
+                            durationMinutes(entry.startMin, entry.endMin),
+                          )}
+                        </span>
+                      )}
+                      {isOvernightShift(entry) ? (
                         <span className="text-m-text-muted-sub text-[10px]">
                           next day
                         </span>
@@ -691,11 +726,8 @@ function EntryList({
   );
 }
 
-/** Total logged time across every entry, e.g. "36h" or "36h 30m". */
+/** Total logged time across every entry, e.g. "36h" or "36h 30m". Open days
+ *  have no exit yet, so they add nothing until they are closed out. */
 function hoursLoggedLabel(entries: WorkEntryDTO[]) {
-  const total = entries.reduce(
-    (sum, entry) => sum + durationMinutes(entry.startMin, entry.endMin),
-    0,
-  );
-  return durationLabel(total);
+  return durationLabel(totalShiftMinutes(entries));
 }

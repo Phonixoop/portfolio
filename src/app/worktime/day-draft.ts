@@ -5,7 +5,6 @@ import { saveEntry } from "./actions";
 import {
   type CalendarSystem,
   JALALI_MONTHS,
-  durationMinutes,
   formatLongDay,
   gregorianParts,
   jalaliDaysInMonth,
@@ -108,6 +107,12 @@ export function useDayDraft({
   const [endMinute, setEndMinute] = useState(() =>
     pad2((existing?.endMin ?? DEFAULT_END_MIN) % 60),
   );
+  // A day can be saved with an entrance and no exit yet - you clock in on the
+  // way to your desk and fill the exit in later. The wheels keep their last
+  // position so turning this back off restores a sensible time.
+  const [exitOpen, setExitOpen] = useState(
+    existing ? existing.endMin === null : false,
+  );
   const [brief, setBrief] = useState(existing?.brief ?? "");
   const [status, setStatus] = useState<DraftStatus>(null);
 
@@ -119,10 +124,13 @@ export function useDayDraft({
   const [syncedDay, setSyncedDay] = useState(dateKey);
   if (syncedDay !== dateKey) {
     setSyncedDay(dateKey);
-    setStartHour(pad2(Math.floor((existing?.startMin ?? DEFAULT_START_MIN) / 60)));
+    setStartHour(
+      pad2(Math.floor((existing?.startMin ?? DEFAULT_START_MIN) / 60)),
+    );
     setStartMinute(pad2((existing?.startMin ?? DEFAULT_START_MIN) % 60));
     setEndHour(pad2(Math.floor((existing?.endMin ?? DEFAULT_END_MIN) / 60)));
     setEndMinute(pad2((existing?.endMin ?? DEFAULT_END_MIN) % 60));
+    setExitOpen(existing ? existing.endMin === null : false);
     setBrief(existing?.brief ?? "");
   }
 
@@ -164,9 +172,24 @@ export function useDayDraft({
   }, [calendar, isJalali, parts.year]);
 
   const startMin = Number(startHour) * 60 + Number(startMinute);
-  const endMin = Number(endHour) * 60 + Number(endMinute);
-  const duration = durationMinutes(startMin, endMin);
-  const sameTime = startMin === endMin;
+  // Null while the day is open, so the same value the server stores is what
+  // the save call sends.
+  const endMin = exitOpen ? null : Number(endHour) * 60 + Number(endMinute);
+  const sameTime = endMin !== null && startMin === endMin;
+
+  /** Fills a field with the current local clock time. Client event only. */
+  const startNow = useCallback(() => {
+    const now = new Date();
+    setStartHour(pad2(now.getHours()));
+    setStartMinute(pad2(now.getMinutes()));
+  }, []);
+
+  const endNow = useCallback(() => {
+    const now = new Date();
+    setEndHour(pad2(now.getHours()));
+    setEndMinute(pad2(now.getMinutes()));
+    setExitOpen(false);
+  }, []);
 
   /** Rebuilds the day key from wheel parts, clamping the day to the month. */
   const commitParts = useCallback(
@@ -195,12 +218,20 @@ export function useDayDraft({
     setStatus(null);
     let failure: string | null = null;
     try {
-      const result = await saveEntry({ date: dateKey, startMin, endMin, brief });
+      const result = await saveEntry({
+        date: dateKey,
+        startMin,
+        endMin,
+        brief,
+      });
       if (result.ok) {
         onEntriesChange(result.entries);
         setStatus({
           ok: true,
-          text: `Saved ${formatLongDay(dateKey, calendar)}.`,
+          text:
+            endMin === null
+              ? `Entrance saved for ${formatLongDay(dateKey, calendar)}. Set the exit when you leave.`
+              : `Saved ${formatLongDay(dateKey, calendar)}.`,
         });
         return;
       }
@@ -229,8 +260,11 @@ export function useDayDraft({
     setEndMinute,
     startMin,
     endMin,
-    duration,
     sameTime,
+    exitOpen,
+    setExitOpen,
+    startNow,
+    endNow,
     monthOptions,
     dayOptions,
     yearOptions,

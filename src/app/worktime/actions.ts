@@ -10,8 +10,18 @@ import type { DeleteEntryResult, SaveEntryResult } from "./types";
 
 const entrySchema = z.object({
   date: z.string().refine(isDayKey, "Pick a real day."),
-  startMin: z.number().int().min(0).max(MINUTES_IN_DAY - 1),
-  endMin: z.number().int().min(0).max(MINUTES_IN_DAY - 1),
+  startMin: z
+    .number()
+    .int()
+    .min(0)
+    .max(MINUTES_IN_DAY - 1),
+  // Null is a day left open: clocked in, not clocked out yet.
+  endMin: z
+    .number()
+    .int()
+    .min(0)
+    .max(MINUTES_IN_DAY - 1)
+    .nullable(),
   brief: z.string().trim().max(600, "Keep the brief under 600 characters."),
 });
 
@@ -33,7 +43,10 @@ export async function saveEntry(raw: unknown): Promise<SaveEntryResult> {
       error: parsed.error.issues[0]?.message ?? "That entry looks off.",
     };
   }
-  if (parsed.data.startMin === parsed.data.endMin) {
+  if (
+    parsed.data.endMin !== null &&
+    parsed.data.startMin === parsed.data.endMin
+  ) {
     return { ok: false, error: "Entrance and exit can't be the same time." };
   }
 

@@ -10,8 +10,9 @@ import { HOUR_OPTIONS, MINUTE_OPTIONS } from "./day-draft";
 import {
   type CalendarSystem,
   durationLabel,
+  durationMinutes,
   formatLongDay,
-  isOvernight,
+  isOvernightShift,
   minutesToLabel,
 } from "./time";
 import { CalendarToggle } from "./calendar-toggle";
@@ -19,24 +20,63 @@ import { CalendarToggle } from "./calendar-toggle";
 function FieldGroup({
   label,
   children,
+  action,
   compact,
 }: {
   label: string;
   children: React.ReactNode;
+  /** Optional control pinned to the right of the label, e.g. "Now". */
+  action?: React.ReactNode;
   compact?: boolean;
 }) {
   return (
     <div className="border-m-foreground/10 rounded-2xl border">
-      <p
+      <div
         className={cn(
-          "text-m-text-muted-sub border-m-foreground/[0.06] border-b px-3 uppercase",
-          compact ? "py-1 text-[8px] tracking-[0.24em]" : "py-2 text-[9px] tracking-[0.3em]",
+          "border-m-foreground/[0.06] flex items-center justify-between gap-1.5 border-b",
+          compact ? "px-2 py-1" : "px-3 py-2",
         )}
       >
-        {label}
-      </p>
+        <p
+          className={cn(
+            "text-m-text-muted-sub min-w-0 truncate uppercase",
+            compact
+              ? "text-[8px] tracking-[0.18em]"
+              : "text-[9px] tracking-[0.3em]",
+          )}
+        >
+          {label}
+        </p>
+        {action}
+      </div>
       <div className={compact ? "py-0.5" : "py-1.5"}>{children}</div>
     </div>
+  );
+}
+
+/** Small text control that sits in a field's header. */
+function FieldAction({
+  onClick,
+  compact,
+  children,
+  ...rest
+}: {
+  onClick: () => void;
+  compact?: boolean;
+  children: React.ReactNode;
+} & Omit<React.ComponentProps<"button">, "onClick" | "children">) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "text-m-text-muted-sub hover:text-m-foreground hover:bg-m-foreground/[0.06] inline-flex shrink-0 items-center rounded-full transition-colors",
+        compact ? "min-h-6 px-1.5 text-[9px]" : "min-h-7 px-2 text-[10px]",
+      )}
+      {...rest}
+    >
+      {children}
+    </button>
   );
 }
 
@@ -79,8 +119,11 @@ export default function DayEditor({
     setEndMinute,
     startMin,
     endMin,
-    duration,
     sameTime,
+    exitOpen,
+    setExitOpen,
+    startNow,
+    endNow,
     monthOptions,
     dayOptions,
     yearOptions,
@@ -107,7 +150,9 @@ export default function DayEditor({
             <WheelPicker
               options={monthOptions}
               value={parts.month}
-              onValueChange={(value) => commitParts({ month: value }, onPickDate)}
+              onValueChange={(value) =>
+                commitParts({ month: value }, onPickDate)
+              }
               className={cn(
                 "rounded-none border-0 bg-transparent",
                 compact ? "w-24" : "w-27",
@@ -128,7 +173,9 @@ export default function DayEditor({
             <WheelPicker
               options={yearOptions}
               value={parts.year}
-              onValueChange={(value) => commitParts({ year: value }, onPickDate)}
+              onValueChange={(value) =>
+                commitParts({ year: value }, onPickDate)
+              }
               className="w-16 rounded-none border-0 bg-transparent"
               itemHeight={itemHeight}
               visibleCount={compact ? 3 : 5}
@@ -137,12 +184,21 @@ export default function DayEditor({
           </div>
         </FieldGroup>
 
-        <div
-          className={cn(
-            compact ? "grid grid-cols-2 gap-3" : "contents",
-          )}
-        >
-          <FieldGroup label="Entrance" compact={compact}>
+        <div className={cn(compact ? "grid grid-cols-2 gap-3" : "contents")}>
+          <FieldGroup
+            label="Entrance"
+            compact={compact}
+            action={
+              <FieldAction
+                onClick={startNow}
+                compact={compact}
+                aria-label="Use the current time as the entrance"
+                title="Use the current time"
+              >
+                Now
+              </FieldAction>
+            }
+          >
             {/* dir="ltr" is deliberate: the grid flips to RTL with the calendar,
                 which would reorder this row to 30:16. A clock time reads
                 hour-then-minute in Persian too, so it must not flip. */}
@@ -174,44 +230,97 @@ export default function DayEditor({
             </div>
           </FieldGroup>
 
-          <FieldGroup label="Exit" compact={compact}>
-            {/* See the note on Entrance: hour before minute in every locale. */}
-            <div className="flex items-stretch justify-center" dir="ltr">
-              <WheelPicker
-                options={HOUR_OPTIONS}
-                value={endHour}
-                onValueChange={setEndHour}
-                className="w-12 rounded-none border-0 bg-transparent"
-                itemHeight={itemHeight}
-                visibleCount={compact ? 3 : 5}
-                aria-label="Exit hour"
-              />
-              <span
-                aria-hidden
-                className="text-m-text-muted-sub -mx-0.5 self-center pt-1 text-sm"
+          <FieldGroup
+            label="Exit"
+            compact={compact}
+            action={
+              exitOpen ? (
+                <FieldAction
+                  onClick={endNow}
+                  compact={compact}
+                  aria-label="Clock out at the current time"
+                  title="Clock out now"
+                >
+                  Now
+                </FieldAction>
+              ) : (
+                <FieldAction
+                  onClick={() => setExitOpen(true)}
+                  compact={compact}
+                  aria-label="Leave the exit empty for now"
+                  title="Fill the exit in later"
+                >
+                  Not yet
+                </FieldAction>
+              )
+            }
+          >
+            {exitOpen ? (
+              // The day is saved with an entrance only. The wheels stay behind
+              // this line so clocking out later is one tap, not a re-entry of
+              // the whole day.
+              <div
+                className={cn(
+                  "flex flex-col items-center justify-center gap-1 text-center",
+                  // Matches the wheel's own height so toggling the exit does
+                  // not make the card jump.
+                  compact ? "min-h-[82px]" : "min-h-[148px]",
+                )}
               >
-                :
-              </span>
-              <WheelPicker
-                options={MINUTE_OPTIONS}
-                value={endMinute}
-                onValueChange={setEndMinute}
-                className="w-12 rounded-none border-0 bg-transparent"
-                itemHeight={itemHeight}
-                visibleCount={compact ? 3 : 5}
-                aria-label="Exit minute"
-              />
-            </div>
+                <span className="text-m-text-muted-sub text-[11px]">
+                  Not clocked out yet
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setExitOpen(false)}
+                  className="text-m-text-muted-sub hover:text-m-foreground text-[10px] underline decoration-dotted underline-offset-4"
+                >
+                  pick a time
+                </button>
+              </div>
+            ) : (
+              /* See the note on Entrance: hour before minute in every locale. */
+              <div className="flex items-stretch justify-center" dir="ltr">
+                <WheelPicker
+                  options={HOUR_OPTIONS}
+                  value={endHour}
+                  onValueChange={setEndHour}
+                  className="w-12 rounded-none border-0 bg-transparent"
+                  itemHeight={itemHeight}
+                  visibleCount={compact ? 3 : 5}
+                  aria-label="Exit hour"
+                />
+                <span
+                  aria-hidden
+                  className="text-m-text-muted-sub -mx-0.5 self-center pt-1 text-sm"
+                >
+                  :
+                </span>
+                <WheelPicker
+                  options={MINUTE_OPTIONS}
+                  value={endMinute}
+                  onValueChange={setEndMinute}
+                  className="w-12 rounded-none border-0 bg-transparent"
+                  itemHeight={itemHeight}
+                  visibleCount={compact ? 3 : 5}
+                  aria-label="Exit minute"
+                />
+              </div>
+            )}
           </FieldGroup>
         </div>
       </div>
 
-      <div className={cn("flex flex-col", compact ? "mt-3 gap-2.5" : "mt-5 gap-4")}>
+      <div
+        className={cn("flex flex-col", compact ? "mt-3 gap-2.5" : "mt-5 gap-4")}
+      >
         <label className="flex flex-col gap-2">
           <span
             className={cn(
               "text-m-text-muted-sub uppercase",
-              compact ? "text-[9px] tracking-[0.24em]" : "text-[10px] tracking-[0.28em]",
+              compact
+                ? "text-[9px] tracking-[0.24em]"
+                : "text-[10px] tracking-[0.28em]",
             )}
           >
             Brief
@@ -227,7 +336,7 @@ export default function DayEditor({
             // the surrounding RTL calendar layout.
             dir="auto"
             className={cn(
-              "border-m-foreground/10 bg-m-background/60 text-m-foreground placeholder:text-m-text-muted-sub/70 focus-visible:border-m-primary/60 focus-visible:ring-m-primary/20 w-full resize-none border outline-none transition-colors focus-visible:ring-2",
+              "border-m-foreground/10 bg-m-background/60 text-m-foreground placeholder:text-m-text-muted-sub/70 focus-visible:border-m-primary/60 focus-visible:ring-m-primary/20 w-full resize-none border transition-colors outline-none focus-visible:ring-2",
               compact
                 ? "rounded-xl p-2.5 text-xs leading-relaxed"
                 : "rounded-2xl p-3.5 text-sm leading-relaxed",
@@ -254,13 +363,15 @@ export default function DayEditor({
               ·
             </span>
             <span className="tabular-nums">
-              {sameTime ? (
+              {endMin === null ? (
+                <bdi dir="ltr">{`${minutesToLabel(startMin)} – no exit yet`}</bdi>
+              ) : sameTime ? (
                 "Pick two different times"
               ) : (
-                <bdi dir="ltr">{`${minutesToLabel(startMin)} – ${minutesToLabel(endMin)} · ${durationLabel(duration)}`}</bdi>
+                <bdi dir="ltr">{`${minutesToLabel(startMin)} – ${minutesToLabel(endMin)} · ${durationLabel(durationMinutes(startMin, endMin))}`}</bdi>
               )}
             </span>
-            {isOvernight(startMin, endMin) && !sameTime ? (
+            {isOvernightShift({ startMin, endMin }) && !sameTime ? (
               <span className="ms-1.5">(next day)</span>
             ) : null}
           </p>
@@ -283,11 +394,21 @@ export default function DayEditor({
               // A floppy, not the refresh arrows: this writes the day rather
               // than reloading anything.
               icon={<Save className="size-4" strokeWidth={2} />}
-              labels={{
-                refresh: editing ? "Update day" : "Save day",
-                refreshing: editing ? "Updating" : "Saving",
-                updated: "Saved",
-              }}
+              labels={
+                exitOpen
+                  ? {
+                      // Leaving the exit for later is a deliberate first half of
+                      // the day, so the button says what it is actually saving.
+                      refresh: editing ? "Update entrance" : "Save entrance",
+                      refreshing: "Saving",
+                      updated: "Saved",
+                    }
+                  : {
+                      refresh: editing ? "Update day" : "Save day",
+                      refreshing: editing ? "Updating" : "Saving",
+                      updated: "Saved",
+                    }
+              }
               // The label is English, but this panel inherits the calendar's
               // direction - inside an RTL parent the bidi algorithm reorders
               // the run and "Save day" comes out as "day Save". Pin it.

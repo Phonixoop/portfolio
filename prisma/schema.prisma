@@ -27,12 +27,13 @@ model Post {
 }
 
 /// One day at work: UTC-midnight date, minutes from midnight for in/out, and
-/// a short brief of what got done. One entry per day.
+/// a short brief of what got done. One entry per day. `endMin` is null while
+/// the day is still open - clocked in, not yet clocked out.
 model WorkEntry {
     id        String   @id @default(cuid())
     date      DateTime @unique
     startMin  Int
-    endMin    Int
+    endMin    Int?
     brief     String   @default("")
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt

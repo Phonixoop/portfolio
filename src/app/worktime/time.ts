@@ -84,7 +84,10 @@ export function pad2(value: number) {
 
 /** Latin digits → Persian digits, so Jalali dates read naturally. */
 export function toPersianDigits(value: string | number) {
-  return String(value).replace(/\d/g, (digit) => PERSIAN_DIGITS[Number(digit)]!);
+  return String(value).replace(
+    /\d/g,
+    (digit) => PERSIAN_DIGITS[Number(digit)]!,
+  );
 }
 
 /** `0..1439` → `"HH:mm"`. */
@@ -103,6 +106,31 @@ export function durationMinutes(startMin: number, endMin: number) {
     : endMin + MINUTES_IN_DAY - startMin;
 }
 
+/** The part of an entry a duration needs. */
+export type TimedShift = { startMin: number; endMin: number | null };
+
+/** True for a day that was clocked in but not yet clocked out. */
+export function isOpenShift(shift: TimedShift) {
+  return shift.endMin === null;
+}
+
+/**
+ * Shift length in minutes, or null for a day that is still open. Being open
+ * is not the same as zero: callers must decide whether to skip it or show it,
+ * rather than silently counting it as no time worked.
+ */
+export function shiftMinutes(startMin: number, endMin: number | null) {
+  return endMin === null ? null : durationMinutes(startMin, endMin);
+}
+
+/** Total logged minutes across shifts. Open days contribute nothing yet. */
+export function totalShiftMinutes(shifts: TimedShift[]) {
+  return shifts.reduce(
+    (sum, shift) => sum + (shiftMinutes(shift.startMin, shift.endMin) ?? 0),
+    0,
+  );
+}
+
 export function durationLabel(minutes: number) {
   const hours = Math.floor(minutes / 60);
   const mins = minutes % 60;
@@ -113,6 +141,11 @@ export function durationLabel(minutes: number) {
 
 export function isOvernight(startMin: number, endMin: number) {
   return endMin <= startMin;
+}
+
+/** Overnight check that also tolerates an open day, which never is. */
+export function isOvernightShift(shift: TimedShift) {
+  return shift.endMin !== null && isOvernight(shift.startMin, shift.endMin);
 }
 
 /** True for a `YYYY-MM-DD` key that names a real calendar day. */
@@ -222,16 +255,18 @@ export function formatShortDay(key: string, calendar: CalendarSystem) {
     )}`;
   }
   const { gm, gd } = gregorianParts(key);
-  return `${formatWeekdayShort(key, calendar)}, ${
-    GREGORIAN_MONTHS[gm - 1]!.slice(0, 3)
-  } ${gd}`;
+  return `${formatWeekdayShort(key, calendar)}, ${GREGORIAN_MONTHS[
+    gm - 1
+  ]!.slice(0, 3)} ${gd}`;
 }
 
 /** "۲۰ آذر ’۰۵" / "Dec 11 ’26" — the timeline card date. */
 export function formatTimelineDate(key: string, calendar: CalendarSystem) {
   if (calendar === "jalali") {
     const { jy, jm, jd } = jalaliParts(key);
-    return toPersianDigits(`${jd} ${JALALI_MONTHS[jm - 1]} ’${String(jy).slice(-2)}`);
+    return toPersianDigits(
+      `${jd} ${JALALI_MONTHS[jm - 1]} ’${String(jy).slice(-2)}`,
+    );
   }
   const { gy, gm, gd } = gregorianParts(key);
   return `${GREGORIAN_MONTHS[gm - 1]!.slice(0, 3)} ${gd} ’${String(gy).slice(-2)}`;
@@ -405,7 +440,7 @@ export function monthMatrix(anchorKey: string, calendar: CalendarSystem) {
     nextDay += 1;
   }
 
-  const weeks: typeof cells[] = [];
+  const weeks: (typeof cells)[] = [];
   for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
   return weeks;
 }
@@ -416,4 +451,3 @@ export function addMinutes(minutes: number, delta: number) {
     (((minutes + delta) % MINUTES_IN_DAY) + MINUTES_IN_DAY) % MINUTES_IN_DAY
   );
 }
-

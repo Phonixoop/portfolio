@@ -65,11 +65,7 @@ function toUtcMidnight(value) {
   }
   if (Number.isNaN(date.getTime())) return null;
   return new Date(
-    Date.UTC(
-      date.getUTCFullYear(),
-      date.getUTCMonth(),
-      date.getUTCDate(),
-    ),
+    Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()),
   );
 }
 
@@ -108,7 +104,7 @@ async function main() {
   if (url.startsWith("file:")) {
     console.error(
       "DATABASE_URL still points at SQLite, so there is nowhere to copy to.\n" +
-        "Put the Supabase URL in .env and set provider = \"postgresql\" first.",
+        'Put the Supabase URL in .env and set provider = "postgresql" first.',
     );
     process.exit(1);
   }
@@ -122,15 +118,18 @@ async function main() {
   }
 
   if (rows.length === 0) {
-    console.log("The local SQLite file has no WorkEntry rows. Nothing to copy.");
+    console.log(
+      "The local SQLite file has no WorkEntry rows. Nothing to copy.",
+    );
     return;
   }
 
   console.log(`Found ${rows.length} local row(s):`);
   for (const row of rows) {
     const date = toUtcMidnight(row.date);
+    const exit = row.endMin == null ? "(open)" : row.endMin;
     console.log(
-      `  ${date ? dayKey(date) : `(bad date: ${row.date})`}  ${row.startMin} -> ${row.endMin}`,
+      `  ${date ? dayKey(date) : `(bad date: ${row.date})`}  ${row.startMin} -> ${exit}`,
     );
   }
 
@@ -167,12 +166,13 @@ async function main() {
         create: {
           date,
           startMin: Number(row.startMin),
-          endMin: Number(row.endMin),
+          // A local row with no exit copies as an open day rather than NaN.
+          endMin: row.endMin == null ? null : Number(row.endMin),
           brief: String(row.brief ?? ""),
         },
         update: {
           startMin: Number(row.startMin),
-          endMin: Number(row.endMin),
+          endMin: row.endMin == null ? null : Number(row.endMin),
           brief: String(row.brief ?? ""),
         },
       });
@@ -184,7 +184,9 @@ async function main() {
   }
 
   if (DRY_RUN) {
-    console.log("\nDry run - nothing was written. Re-run without --dry-run to copy.");
+    console.log(
+      "\nDry run - nothing was written. Re-run without --dry-run to copy.",
+    );
     return;
   }
   console.log(

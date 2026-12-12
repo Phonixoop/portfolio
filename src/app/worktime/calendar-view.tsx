@@ -8,13 +8,15 @@ import {
   GREGORIAN_WEEKDAYS_SHORT,
   JALALI_WEEKDAYS_SHORT,
   durationLabel,
-  durationMinutes,
   formatDayNumber,
   formatMonthYear,
+  isOpenShift,
   monthMatrix,
   monthShape,
+  shiftMinutes,
   shiftMonth,
   toPersianDigits,
+  totalShiftMinutes,
 } from "./time";
 import type { WorkEntryDTO } from "./types";
 
@@ -100,6 +102,10 @@ export default function CalendarView({
           const entry = byDate.get(cell.key);
           const active = cell.key === activeDate;
           const isToday = cell.key === todayIso();
+          const open = entry ? isOpenShift(entry) : false;
+          const minutes = entry
+            ? shiftMinutes(entry.startMin, entry.endMin)
+            : null;
 
           return (
             <button
@@ -107,15 +113,19 @@ export default function CalendarView({
               type="button"
               onClick={() => onPick(cell.key)}
               aria-current={active ? "date" : undefined}
-              aria-label={`${cell.key}${entry ? `, ${durationLabel(durationMinutes(entry.startMin, entry.endMin))}` : ""}`}
+              aria-label={`${cell.key}${
+                open
+                  ? ", open, no exit yet"
+                  : minutes !== null
+                    ? `, ${durationLabel(minutes)}`
+                    : ""
+              }`}
               className={cn(
                 "relative flex aspect-square flex-col items-center justify-center gap-0.5 rounded-xl border text-xs transition-colors",
-                cell.inMonth
-                  ? "text-m-foreground"
-                  : "text-m-text-muted-sub/45",
+                cell.inMonth ? "text-m-foreground" : "text-m-text-muted-sub/45",
                 active
                   ? "border-m-primary/45 bg-m-primary/[0.08]"
-                  : "border-transparent hover:bg-m-foreground/[0.05]",
+                  : "hover:bg-m-foreground/[0.05] border-transparent",
                 !canEdit && "cursor-pointer",
               )}
             >
@@ -123,9 +133,14 @@ export default function CalendarView({
                 <bdi>{formatDayNumber(cell.key, calendar)}</bdi>
               </span>
               {entry ? (
+                // An open day is a ring, not a filled dot: the day counts as
+                // logged but has no hours behind it yet.
                 <span
                   aria-hidden
-                  className="bg-m-primary size-1 rounded-full"
+                  className={cn(
+                    "size-1 rounded-full",
+                    open ? "border-m-primary/70 border" : "bg-m-primary",
+                  )}
                 />
               ) : (
                 <span aria-hidden className="size-1" />
@@ -146,17 +161,26 @@ export default function CalendarView({
         <span className="mx-1.5" aria-hidden>
           ·
         </span>
-        dots mark days you logged
+        {openCount(entries) > 0 ? (
+          <>
+            <span>{openCount(entries)} open</span>
+            <span className="mx-1.5" aria-hidden>
+              ·
+            </span>
+          </>
+        ) : null}
+        filled dots mark logged days, rings mark open ones
       </p>
     </section>
   );
 }
 
 function totalMinutes(entries: WorkEntryDTO[]) {
-  return entries.reduce(
-    (sum, entry) => sum + durationMinutes(entry.startMin, entry.endMin),
-    0,
-  );
+  return totalShiftMinutes(entries);
+}
+
+function openCount(entries: WorkEntryDTO[]) {
+  return entries.filter(isOpenShift).length;
 }
 
 /* Small helpers kept local so ./time stays about formatting. */

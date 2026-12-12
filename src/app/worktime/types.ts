@@ -5,14 +5,16 @@ export type WorkEntryDTO = {
   date: string;
   /** Minutes from midnight. */
   startMin: number;
-  endMin: number;
+  /** Minutes from midnight, or null while the day is still open. */
+  endMin: number | null;
   brief: string;
 };
 
 export type SaveEntryInput = {
   date: string;
   startMin: number;
-  endMin: number;
+  /** Null saves the entrance without an exit — the day stays open. */
+  endMin: number | null;
   brief: string;
 };
 

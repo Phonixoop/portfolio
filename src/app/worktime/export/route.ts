@@ -1,9 +1,10 @@
 import {
   durationLabel,
-  durationMinutes,
   formatNumericDate,
   formatWeekday,
+  isOvernightShift,
   minutesToLabel,
+  shiftMinutes,
 } from "../time";
 import { listWorkEntries } from "../data";
 import { buildXlsx, type SheetCell } from "../xlsx";
@@ -33,16 +34,18 @@ export async function GET() {
   // Oldest first: a spreadsheet reads as a timeline, unlike the app's
   // newest-first list.
   for (const entry of [...entries].reverse()) {
-    const shift = durationMinutes(entry.startMin, entry.endMin);
+    // Open days export with an empty exit and no hours, so the Hours column
+    // stays summable and nothing is invented for a shift that is still running.
+    const shift = shiftMinutes(entry.startMin, entry.endMin);
     rows.push([
       entry.date,
       formatNumericDate(entry.date, "jalali"),
       formatWeekday(entry.date, "jalali"),
       minutesToLabel(entry.startMin),
-      minutesToLabel(entry.endMin),
-      Math.round((shift / 60) * 100) / 100,
-      durationLabel(shift),
-      entry.endMin <= entry.startMin ? "yes" : "no",
+      entry.endMin === null ? "" : minutesToLabel(entry.endMin),
+      shift === null ? null : Math.round((shift / 60) * 100) / 100,
+      shift === null ? "" : durationLabel(shift),
+      isOvernightShift(entry) ? "yes" : "no",
       entry.brief,
     ]);
   }

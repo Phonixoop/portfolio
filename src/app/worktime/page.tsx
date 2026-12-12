@@ -6,7 +6,8 @@ import WorkLog from "./work-log";
 
 export const metadata: Metadata = {
   title: "Work log — Ali H.",
-  description: "Entrance, exit, and a line about each day at work.",
+  description:
+    "Entrance, exit, and a line about each day at work — log the entrance now and the exit later.",
 };
 
 // Always read the log fresh - entries are written from this same page.

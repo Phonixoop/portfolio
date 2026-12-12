@@ -1,17 +1,24 @@
 -- Work log table for Supabase (Postgres).
 -- Run in the Supabase dashboard → SQL Editor. The Prisma model in
--- prisma/schema.prisma is the source of truth for the local SQLite dev DB;
--- this file mirrors it one-to-one so both databases agree.
+-- prisma/schema.prisma is the source of truth; this file mirrors it so a
+-- hand-built database agrees with it. `npm run db:push` applies the same
+-- change to Supabase directly, which is the usual path.
 
 create table if not exists "WorkEntry" (
   "id"        text primary key,
   "date"      timestamptz not null unique,
   "startMin"  integer not null,
-  "endMin"    integer not null,
+  -- Null while the day is still open: entrance logged, exit not yet.
+  "endMin"    integer,
   "brief"     text not null default '',
   "createdAt" timestamptz not null default now(),
   "updatedAt" timestamptz not null default now()
 );
+
+-- Existing tables were created with a required exit. Dropping the constraint
+-- is what lets a day be clocked in before it is clocked out; it is a no-op on
+-- a column that is already nullable.
+alter table "WorkEntry" alter column "endMin" drop not null;
 
 -- Newest-first reads are the only query the page runs.
 create index if not exists "WorkEntry_date_idx" on "WorkEntry" ("date" desc);
