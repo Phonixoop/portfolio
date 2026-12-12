@@ -1,17 +1,12 @@
 "use client";
 
-import {
-  ArrowLeft,
-  Clock,
-  Download,
-  LayoutGrid,
-  List,
-  LogIn,
-} from "lucide-react";
+import { ArrowLeft, Clock, LayoutGrid, List, LogIn } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DeleteButton } from "~/app/components/beui/delete-button";
+import { DownloadButton } from "./download-button/download-button";
+import { downloadWorkLog } from "./export-download";
 import { Timeline, type TimelineEvent } from "~/app/components/beui/timeline";
 import { cn } from "~/lib/utils";
 import { removeEntry } from "./actions";
@@ -344,15 +339,7 @@ export default function WorkLog({
                 <ViewToggle value={view} onChange={setView} />
               ) : null}
               {entries.length > 0 ? (
-                <a
-                  href="/worktime/export"
-                  download
-                  aria-label="Export to Excel"
-                  title="Export to Excel"
-                  className="border-m-foreground/10 bg-m-foreground/[0.03] text-m-text-muted-sub hover:text-m-foreground hover:bg-m-foreground/[0.08] inline-flex size-9 items-center justify-center rounded-full border transition-colors"
-                >
-                  <Download className="size-4" strokeWidth={1.5} aria-hidden />
-                </a>
+                <DownloadButton onDownload={downloadWorkLog} />
               ) : null}
             </div>
           </div>
